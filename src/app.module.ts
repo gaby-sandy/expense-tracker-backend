@@ -1,22 +1,81 @@
 import { Module } from '@nestjs/common';
-import { createObserveModule } from '@nestjs/observe';
 
-import { ExpensesModule } from './expenses/modules/expenses.module.js';
+import {
+  ConfigModule,
+  ConfigService,
+} from '@nestjs/config';
 
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import Joi from 'joi';
+
+import { ExpensesModule } from './expenses/expenses.module.js';
+
+import { createDatabaseOptions } from './database/database.config.js';
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
-    // then run `npx @nestjs/observe link` to write your key pair into .env.
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-      serviceId: 'expense-tracker-backend',
+    ConfigModule.forRoot({
+      isGlobal: true,
+
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string()
+          .valid(
+            'development',
+            'production',
+            'test',
+          )
+          .default('development'),
+
+        PORT: Joi.number()
+          .integer()
+          .min(1)
+          .max(65535)
+          .default(3000),
+
+        DB_HOST: Joi.string().required(),
+
+        DB_PORT: Joi.number()
+          .integer()
+          .min(1)
+          .max(65535)
+          .required(),
+
+        DB_USERNAME: Joi.string().required(),
+
+        DB_PASSWORD: Joi.string().required(),
+
+        DB_DATABASE: Joi.string().required(),
+      }),
     }),
+
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+
+      inject: [ConfigService],
+
+      useFactory: (
+        config: ConfigService,
+      ) =>
+        createDatabaseOptions({
+          DB_HOST:
+            config.getOrThrow<string>('DB_HOST'),
+
+          DB_PORT:
+            config.getOrThrow<number>('DB_PORT'),
+
+          DB_USERNAME:
+            config.getOrThrow<string>('DB_USERNAME'),
+
+          DB_PASSWORD:
+            config.getOrThrow<string>('DB_PASSWORD'),
+
+          DB_DATABASE:
+            config.getOrThrow<string>('DB_DATABASE'),
+        }),
+    }),
+
     ExpensesModule,
   ],
-  
 })
 export class AppModule {}
