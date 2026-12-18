@@ -1,10 +1,13 @@
-import { DataSourceOptions } from 'typeorm';
-import { join } from 'node:path';
+
+import type { DataSourceOptions } from 'typeorm';
+
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
 
 import { Expense } from '../expenses/entities/expense.entity.js';
-
+import { User } from '../users/entities/user.entity.js';
+import { AuthSession } from '../auth/entities/auth-session.entity.js';
+import { Card } from '../cards/entites/card.entity.js';
 interface DatabaseEnvironment {
   DB_HOST: string;
   DB_PORT: string | number;
@@ -13,14 +16,12 @@ interface DatabaseEnvironment {
   DB_DATABASE: string;
 }
 
-
-
 export function createDatabaseOptions(
   env: DatabaseEnvironment,
 ): DataSourceOptions {
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-  
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = dirname(__filename);
+
   return {
     type: 'postgres',
 
@@ -31,11 +32,11 @@ const __dirname = dirname(__filename);
     password: env.DB_PASSWORD,
     database: env.DB_DATABASE,
 
-    entities: [Expense],
+    entities: [Expense, User, AuthSession,Card],
 
     migrations: [
       join(__dirname, 'migrations', '*{.ts,.js}'),
-    ],
+    ],                                                                                      
 
     migrationsTableName: 'typeorm_migrations',
 
