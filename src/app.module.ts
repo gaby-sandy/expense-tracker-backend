@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 
+import { APP_GUARD } from '@nestjs/core';
+
+import {
+  ThrottlerModule,
+  ThrottlerGuard,
+} from '@nestjs/throttler';
+
 import {
   ConfigModule,
   ConfigService,
@@ -12,6 +19,11 @@ import Joi from 'joi';
 import { ExpensesModule } from './expenses/expenses.module.js';
 
 import { createDatabaseOptions } from './database/database.config.js';
+import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { CardsModule } from './cards/cards.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
+import { OpenFinanceModule } from './open-finance/open-finance.module.js';
 
 @Module({
   imports: [
@@ -76,6 +88,24 @@ import { createDatabaseOptions } from './database/database.config.js';
     }),
 
     ExpensesModule,
+
+    UsersModule,
+
+    AuthModule,
+
+    CardsModule,
+
+    TransactionsModule,
+
+    OpenFinanceModule,
+
+    ThrottlerModule.forRoot([
+  {
+    name: 'default',
+    ttl: 60000,
+    limit: 100,
+  },
+]),
   ],
 })
 export class AppModule {}
